@@ -1,0 +1,36 @@
+# Secrets / Credentials
+.env
+.env.*
+!.env.example
+cookies.txt
+*.session
+*.session-journal
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+*.egg-info/
+
+# Generated media / large files
+downloads/
+shorts/
+*.mp4
+*.mkv
+*.webm
+*.mp3
+*.wav
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Shorts Generator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --panel-bg: rgba(30, 41, 59, 0.7);
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-color);
+            background-image: radial-gradient(circle at top right, #1e1b4b, #0f172a);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        header {
+            width: 100%;
+            padding: 2rem;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 3rem;
+            font-weight: 800;
+            margin: 0;
+            background: linear-gradient(to right, #60a5fa, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        p.subtitle {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            margin-top: 0.5rem;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 1000px;
+            margin-top: 2rem;
+        }
+
+        .input-panel {
+            background: var(--panel-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 2rem;
+            display: flex;
+            gap: 1rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            transition: transform 0.3s ease;
+        }
+
+        .input-panel:hover {
+            transform: translateY(-2px);
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 1rem 1.5rem;
+            font-size: 1.1rem;
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 8px;
+            background: rgba(15, 23, 42, 0.6);
+            color: white;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--accent);
+        }
+
+        button {
+            padding: 1rem 2rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: white;
+            background: var(--accent);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.3s, transform 0.1s;
+        }
+
+        button:hover {
+            background: var(--accent-hover);
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin-top: 3rem;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem auto;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .results {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-top: 3rem;
+            padding-bottom: 5rem;
+        }
+
+        .short-card {
+            background: var(--panel-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+            animation: fadeIn 0.5s ease forwards;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        @keyframes fadeIn {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .video-container {
+            width: 100%;
+            aspect-ratio: 9/16;
+            background: #000;
+        }
+
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .card-content {
+            padding: 1.5rem;
+        }
+
+        .card-content h3 {
+            margin: 0 0 0.5rem 0;
+            font-size: 1.2rem;
+        }
+
+        .card-content p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            line-height: 1.5;
+            margin-bottom: 1.5rem;
+        }
+
+        .upload-btn {
+            width: 100%;
+            background: linear-gradient(to right, #ec4899, #8b5cf6);
+        }
+
+        .upload-btn:hover {
+            background: linear-gradient(to right, #db2777, #7c3aed);
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>AI Shorts Generator</h1>
+        <p class="subtitle">YouTube Link rein. Virale Shorts raus.</p>
+    </header>
+
+    <div style="display: flex; gap: 1rem; justify-content: center; margin-bottom: 2rem;">
+        <button onclick="switchTab('generator')" id="tabGenerator" style="background: var(--accent); border: 2px solid var(--accent);">Neu Generieren</button>
+        <button onclick="switchTab('library')" id="tabLibrary" style="background: transparent; border: 2px solid var(--accent); color: var(--accent);">Meine Bibliothek</button>
+    </div>
+
+    <div class="container" id="generatorView">
+        <div class="input-panel">
+            <input type="text" id="youtubeUrl" placeholder="https://www.youtube.com/watch?v=...">
+            <button onclick="generateShorts()">Generieren</button>
+        </div>
+
+        <div class="loading" id="loadingState">
+            <h2 id="loadingText">Starte Verarbeitung...</h2>
+            <p class="subtitle" id="loadingSubtitle">Dieser Vorgang dauert in der Regel 3-5 Minuten.</p>
+            <div style="width: 100%; height: 20px; background: rgba(255,255,255,0.1); border-radius: 10px; overflow: hidden; margin-top: 1.5rem; border: 1px solid rgba(255,255,255,0.2);">
+                <div id="genProgressBar" style="width: 0%; height: 100%; background: linear-gradient(90deg, #3b82f6 0%, #8b5cf6 100%); transition: width 1s linear;"></div>
+            </div>
+            <p id="genProgressPercent" style="font-weight: bold; margin-top: 0.5rem;">0%</p>
+        </div>
+
+        <div class="results" id="resultsGrid">
+            <!-- Shorts werden hier eingefügt -->
+        </div>
+    </div>
+
+    <div class="container" id="libraryView" style="display: none;">
+        <h2 style="text-align: center; margin-bottom: 2rem;">Gespeicherte Clips</h2>
+        <div class="results" id="libraryGrid">
+            <!-- Library Shorts werden hier eingefügt -->
+        </div>
+    </div>
+
+    <script>
+        async function generateShorts() {
+            const urlInput = document.getElementById('youtubeUrl').value;
+            if (!urlInput) {
+                alert('Bitte einen Link eingeben!');
+                return;
+            }
+
+            document.getElementById('resultsGrid').innerHTML = '';
+            document.getElementById('loadingState').style.display = 'block';
+
+            const loadingText = document.getElementById('loadingText');
+            const genBar = document.getElementById('genProgressBar');
+            const genPct = document.getElementById('genProgressPercent');
+            let genProgress = 0;
+
+            // Fortschrittsbalken läuft bis 95% in ~8 Minuten
+            const genSimInterval = setInterval(() => {
+                if (genProgress < 95) {
+                    genProgress += genProgress < 30 ? 1 : genProgress < 70 ? 0.4 : 0.1;
+                    genBar.style.width = genProgress + '%';
+                    genPct.innerText = Math.floor(genProgress) + '%';
+                }
+            }, 3000);
+
+            // Job starten (kehrt sofort zurück)
+            let jobId;
+            try {
+                const res = await fetch('/api/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url: urlInput })
+                });
+                const data = await res.json();
+                if (data.error) {
+                    clearInterval(genSimInterval);
+                    document.getElementById('loadingState').style.display = 'none';
+                    alert('Fehler: ' + data.error);
+                    return;
+                }
+                jobId = data.job_id;
+            } catch (e) {
+                clearInterval(genSimInterval);
+                document.getElementById('loadingState').style.display = 'none';
+                alert('Verbindungsfehler beim Starten.');
+                return;
+            }
+
+            // Polling alle 3 Sekunden
+            while (true) {
+                await new Promise(r => setTimeout(r, 3000));
+                try {
+                    const res = await fetch(`/api/status/${jobId}`);
+                    const data = await res.json();
+
+                    if (data.status === 'running') {
+                        loadingText.innerText = data.phase || 'Verarbeite...';
+                    } else if (data.status === 'done') {
+                        clearInterval(genSimInterval);
+                        genBar.style.width = '100%';
+                        genPct.innerText = '100%';
+                        setTimeout(() => {
+                            document.getElementById('loadingState').style.display = 'none';
+                            renderShorts(data.result.shorts);
+                        }, 500);
+                        break;
+                    } else if (data.status === 'error') {
+                        clearInterval(genSimInterval);
+                        document.getElementById('loadingState').style.display = 'none';
+                        alert('Fehler: ' + data.error);
+                        break;
+                    }
+                } catch (e) {
+                    // Kurzer Netzwerkfehler beim Pollen – einfach weiter versuchen
+                    console.warn('Poll-Fehler, versuche erneut...', e);
+                }
+            }
+        }
+
+        function renderShorts(shorts) {
+            const grid = document.getElementById('resultsGrid');
+            
+            shorts.forEach((short, index) => {
+                const card = document.createElement('div');
+                card.className = 'short-card';
+                card.style.animationDelay = `${index * 0.15}s`;
+                
+                card.innerHTML = `
+                    <div class="video-container">
+                        <video controls>
+                            <source src="${short.video_url}" type="video/mp4">
+                            Dein Browser unterstützt das Video-Tag nicht.
+                        </video>
+                    </div>
+                    <div class="card-content">
+                        <h3>${short.title}</h3>
+                        <p><strong>Hook:</strong> <i>"${short.hook_quote || 'Kein spezifischer Hook'}"</i></p>
+                        <p>${short.reasoning}</p>
+                        <div style="margin: 1rem 0;">
+                            <label style="font-size: 0.8rem; color: #888; display: block; margin-bottom: 0.3rem;">Geplanter Zeitpunkt (Optional):</label>
+                            <input type="datetime-local" id="schedule_${index}" style="width: 100%; padding: 0.5rem; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: white; border-radius: 5px;">
+                        </div>
+                        <div style="display: flex; gap: 0.5rem;">
+                            <button id="btn_tiktok_${index}" class="upload-btn" style="flex: 1; background: #000; font-size: 0.9rem;" onclick="uploadToPlatform('${short.video_url}', 'tiktok', '${short.title.replace(/'/g, "\\'")}', 'schedule_${index}', 'progress_tiktok_${index}', 'btn_tiktok_${index}')">TikTok Upload</button>
+                            <button id="btn_insta_${index}" class="upload-btn" style="flex: 1; background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%); font-size: 0.9rem;" onclick="uploadToPlatform('${short.video_url}', 'instagram', '${short.title.replace(/'/g, "\\'")}', 'schedule_${index}', 'progress_insta_${index}', 'btn_insta_${index}')">Instagram Upload</button>
+                        </div>
+                        
+                        <!-- Local Progress Bar TikTok -->
+                        <div id="progress_tiktok_${index}" style="display: none; margin-top: 1rem; text-align: center;">
+                            <p id="progress_text_tiktok_${index}" style="font-size: 0.8rem; margin: 0 0 5px 0;">TikTok Upload läuft...</p>
+                            <div style="width: 100%; height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden; border: 1px solid rgba(255,255,255,0.2);">
+                                <div id="progress_bar_tiktok_${index}" style="width: 0%; height: 100%; background: #00f2fe; transition: width 0.5s ease;"></div>
+                            </div>
+                        </div>
+                        
+                        <!-- Local Progress Bar Insta -->
+                        <div id="progress_insta_${index}" style="display: none; margin-top: 1rem; text-align: center;">
+                            <p id="progress_text_insta_${index}" style="font-size: 0.8rem; margin: 0 0 5px 0;">Instagram Upload läuft...</p>
+                            <div style="width: 100%; height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden; border: 1px solid rgba(255,255,255,0.2);">
+                                <div id="progress_bar_insta_${index}" style="width: 0%; height: 100%; background: linear-gradient(90deg, #ec4899 0%, #8b5cf6 100%); transition: width 0.5s ease;"></div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                grid.appendChild(card);
+            });
+        }
+
+        async function uploadToPlatform(videoUrl, platform, title, scheduleInputId, progressContainerId, btnId) {
+            const scheduleTime = document.getElementById(scheduleInputId).value;
+            const btn = document.getElementById(btnId);
+            
+            if (scheduleTime) {
+                try {
+                    const res = await fetch('/api/upload', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ video_url: videoUrl, platform: platform, title: title, schedule_time: scheduleTime })
+                    });
+                    const data = await res.json();
+                    if(data.error) alert('Fehler: ' + data.error);
+                    else {
+                        alert('Erfolg: ' + data.message);
+                        btn.innerHTML = '✅ Geplant';
+                        btn.disabled = true;
+                        btn.style.opacity = '0.5';
+                    }
+                } catch (e) {
+                    alert('Netzwerkfehler.');
+                }
+                return;
+            }
+
+            // Sofortiger Upload -> Zeige lokalen Progress Bar
+            const progContainer = document.getElementById(progressContainerId);
+            const progText = document.getElementById(progressContainerId.replace('progress_', 'progress_text_'));
+            const progBar = document.getElementById(progressContainerId.replace('progress_', 'progress_bar_'));
+            
+            progContainer.style.display = 'block';
+            progText.innerText = `Upload auf ${platform} läuft... (0%)`;
+            progBar.style.width = '0%';
+            
+            let progress = 0;
+            const simInterval = setInterval(() => {
+                if (progress < 40) progress += 2; 
+                else if (progress < 80) progress += 0.5; 
+                else if (progress < 95) progress += 0.1; 
+                
+                progBar.style.width = progress + '%';
+                progText.innerText = `Upload auf ${platform} läuft... (${Math.floor(progress)}%)`;
+            }, 200);
+            
+            try {
+                const res = await fetch('/api/upload', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ video_url: videoUrl, platform: platform, title: title })
+                });
+                
+                clearInterval(simInterval);
+                progBar.style.width = '100%';
+                progText.innerText = '100% Abgeschlossen!';
+                
+                setTimeout(async () => {
+                    progContainer.style.display = 'none';
+                    const data = await res.json();
+                    if(data.error) {
+                        alert('Fehler: ' + data.error);
+                    } else {
+                        btn.innerHTML = '✅ Hochgeladen';
+                        btn.disabled = true;
+                        btn.style.opacity = '0.5';
+                        alert('Erfolg: ' + data.message);
+                    }
+                }, 1000);
+                
+            } catch (e) {
+                clearInterval(simInterval);
+                progContainer.style.display = 'none';
+                console.error(e);
+                alert('Netzwerkfehler beim Upload.');
+            }
+        }
+        
+        function switchTab(tab) {
+            const genView = document.getElementById('generatorView');
+            const libView = document.getElementById('libraryView');
+            const btnGen = document.getElementById('tabGenerator');
+            const btnLib = document.getElementById('tabLibrary');
+            
+            if (tab === 'generator') {
+                genView.style.display = 'block';
+                libView.style.display = 'none';
+                btnGen.style.background = 'var(--accent)';
+                btnGen.style.color = 'white';
+                btnLib.style.background = 'transparent';
+                btnLib.style.color = 'var(--accent)';
+            } else {
+                genView.style.display = 'none';
+                libView.style.display = 'block';
+                btnLib.style.background = 'var(--accent)';
+                btnLib.style.color = 'white';
+                btnGen.style.background = 'transparent';
+                btnGen.style.color = 'var(--accent)';
+                loadLibrary();
+            }
+        }
+        
+        async function loadLibrary() {
+            try {
+                const res = await fetch('/api/library');
+                const data = await res.json();
+                
+                const grid = document.getElementById('libraryGrid');
+                grid.innerHTML = '';
+                
+                if (data.shorts.length === 0) {
+                    grid.innerHTML = '<p style="text-align: center; color: var(--text-secondary); grid-column: 1 / -1;">Noch keine Clips in der Bibliothek.</p>';
+                    return;
+                }
+                
+                data.shorts.forEach((short, index) => {
+                    const card = document.createElement('div');
+                    card.className = 'short-card';
+                    const libIndex = 'lib_' + index;
+                    
+                    card.innerHTML = `
+                        <div class="video-container">
+                            <video controls>
+                                <source src="${short.video_url}" type="video/mp4">
+                                Dein Browser unterstützt das Video-Tag nicht.
+                            </video>
+                        </div>
+                        <div class="card-content">
+                            <h3>${short.title}</h3>
+                            <p>Erstellt am: ${new Date(short.created_at).toLocaleDateString()}</p>
+                            
+                            <div style="margin: 1rem 0;">
+                                <label style="font-size: 0.8rem; color: #888; display: block; margin-bottom: 0.3rem;">Geplanter Zeitpunkt:</label>
+                                <input type="datetime-local" id="schedule_${libIndex}" style="width: 100%; padding: 0.5rem; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: white; border-radius: 5px;">
+                            </div>
+                            <div style="display: flex; gap: 0.5rem;">
+                                <button id="btn_tiktok_${libIndex}" class="upload-btn" style="flex: 1; background: #000; font-size: 0.9rem;" onclick="uploadToPlatform('${short.video_url}', 'tiktok', '${short.title.replace(/'/g, "\\'")}', 'schedule_${libIndex}', 'progress_tiktok_${libIndex}', 'btn_tiktok_${libIndex}')">TikTok Upload</button>
+                                <button id="btn_insta_${libIndex}" class="upload-btn" style="flex: 1; background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%); font-size: 0.9rem;" onclick="uploadToPlatform('${short.video_url}', 'instagram', '${short.title.replace(/'/g, "\\'")}', 'schedule_${libIndex}', 'progress_insta_${libIndex}', 'btn_insta_${libIndex}')">Instagram Upload</button>
+                            </div>
+                            
+                            <!-- Local Progress Bar TikTok -->
+                            <div id="progress_tiktok_${libIndex}" style="display: none; margin-top: 1rem; text-align: center;">
+                                <p id="progress_text_tiktok_${libIndex}" style="font-size: 0.8rem; margin: 0 0 5px 0;">TikTok Upload läuft...</p>
+                                <div style="width: 100%; height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden; border: 1px solid rgba(255,255,255,0.2);">
+                                    <div id="progress_bar_tiktok_${libIndex}" style="width: 0%; height: 100%; background: #00f2fe; transition: width 0.5s ease;"></div>
+                                </div>
+                            </div>
+                            
+                            <!-- Local Progress Bar Insta -->
+                            <div id="progress_insta_${libIndex}" style="display: none; margin-top: 1rem; text-align: center;">
+                                <p id="progress_text_insta_${libIndex}" style="font-size: 0.8rem; margin: 0 0 5px 0;">Instagram Upload läuft...</p>
+                                <div style="width: 100%; height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden; border: 1px solid rgba(255,255,255,0.2);">
+                                    <div id="progress_bar_insta_${libIndex}" style="width: 0%; height: 100%; background: linear-gradient(90deg, #ec4899 0%, #8b5cf6 100%); transition: width 0.5s ease;"></div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    grid.appendChild(card);
+                });
+            } catch(e) {
+                console.error(e);
+            }
+        }
+    </script>
+    <!-- Das alte Overlay wurde entfernt, da wir jetzt lokale Progress-Bars haben -->
+</body>
+</html>
